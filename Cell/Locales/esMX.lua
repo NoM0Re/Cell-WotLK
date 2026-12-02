@@ -412,6 +412,8 @@ L["pullTimerTips"] = [=[
 Clic izquierdo: |cffffffffiniciar cuenta atrás|r
 Clic derecho: |cffffffffcancelar cuenta atrás|r]=]
 L["PW:S"] = "PW:S"
+L["Quaternary Talents"] = "4.º grupo de talentos"
+L["Quinary Talents"] = "5.º grupo de talentos"
 L["Quick Assist"] = "Ayuda rápida"
 L["Raid"] = "Banda"
 L["Raid Debuffs"] = "Perjuicios Banda"
@@ -548,6 +550,7 @@ L["Sync With"] = "Sincronizar con"
 L["syncTips"] = [=[Configurar el diseño principal aquí
 Todos los indicadores del diseño secundario están completamente sincronizados con el principal 
 Es una sincronización bidireccional, pero todos los indicadores del diseño secundario se perderán al configurar un principal]=]
+L["Talent Group %d"] = "Grupo de talentos %d"
 L["Target"] = "Objetivo"
 L["target"] = "Objetivo"
 L["Target a player to autofill the name"] = "Selecciona un jugador para autocompletar el nombre"
@@ -556,6 +559,7 @@ L["Target Highlight Color"] = "Color de Resaltado del Objetivo"
 L["Target Marks"] = "Marcas de objetivos"
 L["Target of Target"] = "Objetivo del Objetivo"
 L["Targeted Spells"] = "Hechizos dirigidos"
+L["Tertiary Talents"] = "3.º grupo de talentos"
 L["Text"] = "Texto"
 L["Text Options"] = "Opciones de texto"
 L["Text Width"] = "Anchura del texto"

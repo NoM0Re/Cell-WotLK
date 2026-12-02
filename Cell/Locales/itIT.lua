@@ -749,8 +749,7 @@ L["Poison"] = "Veleno"
 --[[ L["Press Key to Bind"] = "Press Key to Bind"--]]
 --[[Translation missing --]]
 --[[ L["Preview"] = "Preview"--]]
---[[Translation missing --]]
---[[ L["Primary Talents"] = "Primary Talents"--]]
+L["Primary Talents"] = "Talenti primari"
 --[[Translation missing --]]
 --[[Translation missing --]]
 --[[ L["Profile imported successfully."] = ""--]]
@@ -766,6 +765,8 @@ L["Poison"] = "Veleno"
 --[[ L["pullTimerTips"] = "\n|rPull Timer\nLeft-Click: |cffffffffstart timer|r\nRight-Click: |cffffffffcancel timer|r"--]]
 --[[Translation missing --]]
 --[[ L["PW:S"] = "PW:S"--]]
+L["Quaternary Talents"] = "4º gruppo di talenti"
+L["Quinary Talents"] = "5º gruppo di talenti"
 --[[Translation missing --]]
 --[[ L["Quick Assist"] = ""--]]
 --[[Translation missing --]]
@@ -897,8 +898,7 @@ L["Scale"] = "Scala"
 --[[Translation missing --]]
 --[[ L["ScrollUp"] = "ScrollUp"--]]
 L["sec"] = "sec"
---[[Translation missing --]]
---[[ L["Secondary Talents"] = "Secondary Talents"--]]
+L["Secondary Talents"] = "Talenti secondari"
 --[[Translation missing --]]
 --[[ L["Separate NPC Frame"] = "Separate NPC Frame"--]]
 --[[Translation missing --]]
@@ -1018,6 +1018,7 @@ L["Spells"] = "Spell"
 L["Sync With"] = "Sincronizza con"
 --[[Translation missing --]]
 --[[ L["syncTips"] = "Set the master layout here\nAll indicators of slave layout are fully in-sync with the master\nIt's a two-way sync, but all indicators of slave layout will be lost when set a master"--]]
+L["Talent Group %d"] = "Gruppo di talenti %d"
 --[[Translation missing --]]
 --[[ L["Target"] = "Target"--]]
 --[[Translation missing --]]
@@ -1034,6 +1035,7 @@ L["Sync With"] = "Sincronizza con"
 --[[ L["Target of Target"] = "Target of Target"--]]
 --[[Translation missing --]]
 --[[ L["Targeted Spells"] = "Targeted Spells"--]]
+L["Tertiary Talents"] = "3º gruppo di talenti"
 L["Text"] = "Testo"
 L["Text Options"] = "Opzioni Testo"
 L["Text Width"] = "Larghezza Testo"

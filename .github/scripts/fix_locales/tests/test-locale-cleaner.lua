@@ -307,4 +307,75 @@ test("dry-run and check detect corrections alone, then apply is idempotent", fun
   end)
 end)
 
+test("restores custom talent translations after an upstream locale refresh", function()
+  local source = table.concat({
+    'return L["Primary Talents"], L["Secondary Talents"], L["Tertiary Talents"],',
+    '  L["Quaternary Talents"], L["Quinary Talents"], L["Talent Group %d"]',
+  }, "\n")
+  local header = 'local L = select(2, ...).L\r\n'
+  local officialGerman = header .. 'L["Tertiary Talents"] = "Dritte Talente"'
+  local english = 'return setmetatable({}, {__index = function(_, key) return key end})\n'
+  local files = {
+    ["Cell/Test.lua"] = source,
+    ["Cell/Locales/enUS.lua"] = english,
+    ["Cell/Locales/zLocales.lua"] = header,
+  }
+  local fifthLabels = {
+    deDE = "Quintäre Talente",
+    esES = "5.º grupo de talentos",
+    esMX = "5.º grupo de talentos",
+    frFR = "5e jeu de talents",
+    itIT = "5º gruppo di talenti",
+    koKR = "다섯 번째 특성",
+    ptBR = "5º grupo de talentos",
+    ruRU = "5-й набор талантов",
+    zhCN = "第五套天赋",
+    zhTW = "第五套天賦",
+  }
+  for locale in pairs(fifthLabels) do
+    files["Cell/Locales/" .. locale .. ".lua"] = header
+  end
+  files["Cell/Locales/deDE.lua"] = officialGerman
+
+  withFiles(files, function()
+    local logs = {}
+    local function run(options)
+      options.root = "fixture"
+      options.output = function(line) logs[#logs + 1] = line end
+      local result, err = cleaner.run(options)
+      assert(result, err)
+      return result
+    end
+    assertEqual(run({dryRun = true}).restoredCount, 41)
+    assertEqual(files["Cell/Locales/deDE.lua"], officialGerman)
+    assert(table.concat(logs, "\n"):find('RESTORED Cell/Locales/deDE.lua "Quinary Talents"', 1, true))
+    assert(run({check = true}).checkFailed)
+    assertEqual(run({}).restoredCount, 41)
+
+    for locale, fifth in pairs(fifthLabels) do
+      local path = "Cell/Locales/" .. locale .. ".lua"
+      local entries = assert(cleaner.parseLocaleAssignments(files[path], path))
+      local translations = {}
+      for _, entry in ipairs(entries) do
+        assert(not translations[entry.key], "duplicate entry " .. entry.key)
+        translations[entry.key] = entry.valueToken.value
+      end
+      assertEqual(translations["Quinary Talents"], fifth)
+      assert(translations["Tertiary Talents"] and translations["Quaternary Talents"])
+      assert(translations["Talent Group %d"]:find("%d", 1, true))
+      if locale == "deDE" then
+        assertEqual(translations["Tertiary Talents"], "Dritte Talente")
+        assertEqual(files[path]:sub(1, #officialGerman + 2), officialGerman .. "\r\n")
+      elseif locale == "itIT" then
+        assertEqual(translations["Primary Talents"], "Talenti primari")
+        assertEqual(translations["Secondary Talents"], "Talenti secondari")
+      end
+      assert(not files[path]:gsub("\r\n", ""):find("\n", 1, true))
+    end
+    assertEqual(files["Cell/Locales/enUS.lua"], english)
+    assertEqual(files["Cell/Locales/zLocales.lua"], header)
+    assertEqual(run({check = true}).checkFailed, false)
+  end)
+end)
+
 print(string.format("\n%d tests passed.", testCount))

@@ -2415,6 +2415,7 @@ globals = {
 	"GetNumSpellTabs",
 	"GetNumSubgroupMembers",
 	"GetNumTalents",
+	"GetNumTalentGroups",
 	"GetNumTalentTabs",
 	"GetNumTitles",
 	"GetNumTrackedAchievements",

@@ -14,6 +14,20 @@ local importExportFrame, importBtn, title, textArea, includeNicknamesCB, include
 local confirmationFrame
 local ignoredIndices = {}
 
+local function PreserveAdditionalTalentGroups(saved, incoming)
+    if saved then
+        for talentGroup, profile in pairs(saved) do
+            if type(talentGroup) == "number" and talentGroup > 2 then
+                incoming = incoming or {}
+                if incoming[talentGroup] == nil then
+                    incoming[talentGroup] = profile
+                end
+            end
+        end
+    end
+    return incoming
+end
+
 ---------------------------------------------------------------------
 -- do import
 ---------------------------------------------------------------------
@@ -133,9 +147,14 @@ local function DoImport(noReload)
 
     --! overwrite
     if not ignoredIndices["clickCastings"] and clickCastings then
+        local saved = CellCharacterDB["clickCastings"]
+        PreserveAdditionalTalentGroups(saved, clickCastings)
+        clickCastings["alwaysTargeting"] = PreserveAdditionalTalentGroups(
+            saved and saved["alwaysTargeting"], clickCastings["alwaysTargeting"])
         CellCharacterDB["clickCastings"] = clickCastings
     end
     if not ignoredIndices["layouts"] and layoutAutoSwitch then
+        PreserveAdditionalTalentGroups(CellCharacterDB["layoutAutoSwitch"], layoutAutoSwitch)
         CellCharacterDB["layoutAutoSwitch"] = layoutAutoSwitch
     end
     CellCharacterDB["revise"] = imported["revise"]
@@ -155,6 +174,16 @@ end
 ---------------------------------------------------------------------
 -- generate export string
 ---------------------------------------------------------------------
+local function RemoveAdditionalTalentGroups(profiles)
+    if profiles then
+        for talentGroup in pairs(profiles) do
+            if type(talentGroup) == "number" and talentGroup > 2 then
+                profiles[talentGroup] = nil
+            end
+        end
+    end
+end
+
 local function GetExportString(includeNicknames, includeCharacter)
     local prefix = "!CELL:"..Cell.versionNum..":ALL!"
 
@@ -165,7 +194,14 @@ local function GetExportString(includeNicknames, includeCharacter)
     end
 
     if includeCharacter then
-        db["characterDB"] = F.Copy(CellCharacterDB)
+        local characterDB = F.Copy(CellCharacterDB)
+        RemoveAdditionalTalentGroups(characterDB["layoutAutoSwitch"])
+        local clickCastings = characterDB["clickCastings"]
+        if clickCastings then
+            RemoveAdditionalTalentGroups(clickCastings)
+            RemoveAdditionalTalentGroups(clickCastings["alwaysTargeting"])
+        end
+        db["characterDB"] = characterDB
     end
 
     db["flavor"] = Cell.flavor

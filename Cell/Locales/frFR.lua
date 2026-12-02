@@ -516,6 +516,8 @@ L["Pull in %d sec"] = "Pull dans %d s"
 L["Pull timer cancelled"] = "Timer de pull annulé"
 L["pullTimerTips"] = "\n|rTimer de pull\nClic gauche : |cffffffffdémarrer le timer|r\nClic droit : |cffffffffannuler le timer|r"
 L["PW:S"] = "PW:S"
+L["Quaternary Talents"] = "4e jeu de talents"
+L["Quinary Talents"] = "5e jeu de talents"
 L["Quick Assist"] = "Assistance rapide"
 L["Raid"] = "Raid"
 L["Raid Debuffs"] = "Affaiblissements de raid"
@@ -698,6 +700,7 @@ L["Strata"] = "Couches"
 --[[ L["syncTips"] = "Set the master layout here\nAll indicators of slave layout are fully in-sync with the master\nIt's a two-way sync, but all indicators of slave layout will be lost when set a master"--]]
 --[[Translation missing --]]
 --[[ L["Tank Active Mitigation"] = "Tank Active Mitigation"--]]
+L["Talent Group %d"] = "Jeu de talents %d"
 L["Target"] = "Cible"
 L["target"] = "cible"
 --[[Translation missing --]]
@@ -710,6 +713,7 @@ L["Target Counter"] = "Compteur de cibles"
 L["Target of Target"] = "Cible de la cible"
 --[[Translation missing --]]
 --[[ L["Targeted Spells"] = "Targeted Spells"--]]
+L["Tertiary Talents"] = "3e jeu de talents"
 L["Text"] = "Texte"
 L["Text Options"] = "Options de texte"
 L["Text Width"] = "Largeur du texte"

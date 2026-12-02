@@ -1,7 +1,7 @@
 #!/usr/bin/env lua
 
--- Fix imported Cell locale placeholders and remove unused entries without
--- reformatting the remaining content.
+-- Fix imported Cell locale placeholders, restore custom translations, and
+-- remove unused entries without reformatting the remaining content.
 
 local function normalizePath(path)
   return (path:gsub("\\", "/"):gsub("/+", "/"))
@@ -17,8 +17,8 @@ Usage:
   lua .github/scripts/fix_locales/fix_locales.lua [--dry-run | --check] [--root PATH]
 
 Modes:
-  (default)  Fix known placeholders, remove unused entries, and report changes.
-  --dry-run  Print corrections and removals without changing files.
+  (default)  Fix known placeholders, restore custom translations, and remove unused entries.
+  --dry-run  Report changes without writing files.
   --check    Like --dry-run, but exit with status 1 when any change is needed.
 
 Notes:
@@ -28,6 +28,8 @@ Notes:
     loaded Cell source. This also covers data translated through dynamic L[key].
   * Known imported placeholder errors are corrected before unused keys are
     removed: the blacklist icon path, ruRU "first %d", and ptBR layout rename.
+  * Missing Wrath talent profile translations are restored in the translated
+    locale files. Existing translations take precedence.
   * Cell/Locales/enUS.lua supplies the fallback table and is never modified.
   * Locale files named zLocales*.lua are detected but never modified.
   * Dynamic L[...] lookups are reported for review even though their literal

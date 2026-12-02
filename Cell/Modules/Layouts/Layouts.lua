@@ -1473,11 +1473,12 @@ local function CreateLayoutPane()
                 F.Print(L["Layout renamed: %s to %s."]:format(selectedLayout, name))
 
                 -- update auto switch dropdowns
-                for talentGroup = 1, 2 do
-                    local t = CellCharacterDB["layoutAutoSwitch"][talentGroup]
-                    for groupType, layout in pairs(t) do
-                        if layout == selectedLayout then
-                            t[groupType] = name
+                for talentGroup, profile in pairs(CellCharacterDB["layoutAutoSwitch"]) do
+                    if type(talentGroup) == "number" and type(profile) == "table" then
+                        for groupType in pairs(Cell.defaults.layoutAutoSwitch) do
+                            if profile[groupType] == selectedLayout then
+                                profile[groupType] = name
+                            end
                         end
                     end
                 end
@@ -1532,11 +1533,12 @@ local function CreateLayoutPane()
             F.Print(L["Layout deleted: %s."]:format(selectedLayout))
 
             -- update auto switch dropdowns
-            for talentGroup = 1, 2 do
-                local t = CellCharacterDB["layoutAutoSwitch"][talentGroup]
-                for groupType, layout in pairs(t) do
-                    if layout == selectedLayout then
-                        t[groupType] = "default"
+            for talentGroup, profile in pairs(CellCharacterDB["layoutAutoSwitch"]) do
+                if type(talentGroup) == "number" and type(profile) == "table" then
+                    for groupType in pairs(Cell.defaults.layoutAutoSwitch) do
+                        if profile[groupType] == selectedLayout then
+                            profile[groupType] = "default"
+                        end
                     end
                 end
             end
@@ -2729,11 +2731,12 @@ end
 
 LoadLayoutAutoSwitchDB = function()
     P.Height(autoSwitchFrame, 478)
-    if Cell.vars.activeTalentGroup == 1 then
-        currentProfileBox.text:SetText("|TInterface\\AddOns\\Cell\\Media\\Icons\\1:13|t "..L["Primary Talents"])
-    else
-        currentProfileBox.text:SetText("|TInterface\\AddOns\\Cell\\Media\\Icons\\2:13|t "..L["Secondary Talents"])
+    local talentGroup = Cell.vars.activeTalentGroup
+    local profileName = Cell.talentGroupNames[talentGroup] or L["Talent Group %d"]:format(talentGroup)
+    if talentGroup >= 1 and talentGroup <= 5 then
+        profileName = "|TInterface\\AddOns\\Cell\\Media\\Icons\\"..talentGroup..":13|t "..profileName
     end
+    currentProfileBox.text:SetText(profileName)
     raid10Dropdown:SetSelectedValue(Cell.vars.layoutAutoSwitch["raid10"])
     raid25Dropdown:SetSelectedValue(Cell.vars.layoutAutoSwitch["raid25"])
     bg15Dropdown:SetSelectedValue(Cell.vars.layoutAutoSwitch["battleground15"])

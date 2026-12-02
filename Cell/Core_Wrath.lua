@@ -410,7 +410,7 @@ function eventFrame:ADDON_LOADED(arg1)
         if type(CellCharacterDB["layoutAutoSwitch"]) ~= "table" then
             CellCharacterDB["layoutAutoSwitch"] = {}
         end
-        for talentGroup = 1, 2 do
+        for talentGroup = 1, max(2, GetNumTalentGroups()) do
             if type(CellCharacterDB["layoutAutoSwitch"][talentGroup]) ~= "table" then
                 CellCharacterDB["layoutAutoSwitch"][talentGroup] = F.Copy(Cell.defaults.layoutAutoSwitch)
             end
@@ -486,12 +486,13 @@ function eventFrame:ADDON_LOADED(arg1)
 
         -- validation -----------------------------------------------------------------------------
         -- validate layout
-        for talentGroup = 1, 2 do
-            local t = CellCharacterDB["layoutAutoSwitch"][talentGroup]
-            for groupType, defaultLayout in pairs(Cell.defaults.layoutAutoSwitch) do
-                local layout = t[groupType]
-                if layout ~= "hide" and (type(layout) ~= "string" or type(CellDB["layouts"][layout]) ~= "table") then
-                    t[groupType] = defaultLayout
+        for talentGroup, profile in pairs(CellCharacterDB["layoutAutoSwitch"]) do
+            if type(talentGroup) == "number" and type(profile) == "table" then
+                for groupType, defaultLayout in pairs(Cell.defaults.layoutAutoSwitch) do
+                    local layout = profile[groupType]
+                    if layout ~= "hide" and (type(layout) ~= "string" or type(CellDB["layouts"][layout]) ~= "table") then
+                        profile[groupType] = defaultLayout
+                    end
                 end
             end
         end
@@ -700,9 +701,22 @@ function eventFrame:PLAYER_ENTERING_WORLD()
     end
 end
 
-local function UpdateSpecVars()
-    Cell.vars.activeTalentGroup = GetActiveTalentGroup()
-    Cell.vars.playerSpecID = Cell.vars.activeTalentGroup
+local function UpdateSpecVars(talentGroup)
+    Cell.vars.activeTalentGroup = talentGroup
+    Cell.vars.playerSpecID = talentGroup
+
+    local profiles = CellCharacterDB["layoutAutoSwitch"]
+    if type(profiles[talentGroup]) ~= "table" then
+        profiles[talentGroup] = F.Copy(Cell.defaults.layoutAutoSwitch)
+    end
+
+    local clickCastings = Cell.vars.clickCastings
+    if not clickCastings[talentGroup] then
+        clickCastings[talentGroup] = F.Copy(clickCastings["common"])
+    end
+    if clickCastings["alwaysTargeting"] and not clickCastings["alwaysTargeting"][talentGroup] then
+        clickCastings["alwaysTargeting"][talentGroup] = "disabled"
+    end
 end
 
 function eventFrame:PLAYER_LOGIN()
@@ -722,7 +736,7 @@ function eventFrame:PLAYER_LOGIN()
     Cell.vars.playerGUID = UnitGUID("player")
 
     -- update spec vars
-    UpdateSpecVars()
+    UpdateSpecVars(GetActiveTalentGroup())
 
     --! init Cell.vars.currentLayout and Cell.vars.currentLayoutTable
     eventFrame:RAID_ROSTER_UPDATE()
@@ -794,9 +808,10 @@ end)
 
 function eventFrame:ACTIVE_TALENT_GROUP_CHANGED()
     F.Debug("|cffbbbbbb=== ACTIVE_TALENT_GROUP_CHANGED ===")
+    local talentGroup = GetActiveTalentGroup()
     -- not in combat & spec CHANGED
-    if not InCombatLockdown() and (Cell.vars.activeTalentGroup ~= GetActiveTalentGroup()) then
-        UpdateSpecVars()
+    if not InCombatLockdown() and Cell.vars.activeTalentGroup ~= talentGroup then
+        UpdateSpecVars(talentGroup)
 
         Cell.Fire("UpdateClickCastings")
         F.Debug("|cffffbb77ActiveTalentGroupChanged:|r", Cell.vars.activeTalentGroup)
@@ -806,7 +821,7 @@ function eventFrame:ACTIVE_TALENT_GROUP_CHANGED()
 end
 
 function eventFrame:PLAYER_TALENT_UPDATE()
-    -- UpdateSpecVars(true)
+    self:ACTIVE_TALENT_GROUP_CHANGED()
     F.UpdateClickCastingProfileLabel()
 end
 

@@ -95,8 +95,17 @@ end
 -------------------------------------------------
 -- Classic
 -------------------------------------------------
+Cell.talentGroupNames = {
+    L["Primary Talents"],
+    L["Secondary Talents"],
+    L["Tertiary Talents"],
+    L["Quaternary Talents"],
+    L["Quinary Talents"],
+}
+
 function F.GetActiveTalentInfo()
-    local which = GetActiveTalentGroup() == 1 and L["Primary Talents"] or L["Secondary Talents"]
+    local talentGroup = GetActiveTalentGroup()
+    local which = Cell.talentGroupNames[talentGroup] or L["Talent Group %d"]:format(talentGroup)
 
     local maxPoints = 0
     local specName, specIcon

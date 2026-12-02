@@ -581,6 +581,58 @@ end
 
 M.cleanLocaleContent = cleanLocaleContent
 
+local customTalentKeys = {
+  "Tertiary Talents",
+  "Quaternary Talents",
+  "Quinary Talents",
+  "Talent Group %d",
+  "Primary Talents",
+  "Secondary Talents",
+}
+
+local customTalentTranslations = {
+  deDE = {"Tertiäre Talente", "Quartäre Talente", "Quintäre Talente", "Talentgruppe %d"},
+  esES = {"3.º grupo de talentos", "4.º grupo de talentos", "5.º grupo de talentos", "Grupo de talentos %d"},
+  esMX = {"3.º grupo de talentos", "4.º grupo de talentos", "5.º grupo de talentos", "Grupo de talentos %d"},
+  frFR = {"3e jeu de talents", "4e jeu de talents", "5e jeu de talents", "Jeu de talents %d"},
+  itIT = {"3º gruppo di talenti", "4º gruppo di talenti", "5º gruppo di talenti", "Gruppo di talenti %d", "Talenti primari", "Talenti secondari"},
+  koKR = {"세 번째 특성", "네 번째 특성", "다섯 번째 특성", "특성 구성 %d"},
+  ptBR = {"3º grupo de talentos", "4º grupo de talentos", "5º grupo de talentos", "Grupo de talentos %d"},
+  ruRU = {"3-й набор талантов", "4-й набор талантов", "5-й набор талантов", "Набор талантов %d"},
+  zhCN = {"第三套天赋", "第四套天赋", "第五套天赋", "天赋配置 %d"},
+  zhTW = {"第三套天賦", "第四套天賦", "第五套天賦", "天賦配置 %d"},
+}
+
+local function restoreCustomLocaleEntries(text, filename, assignments, usedKeys)
+  local locale = filename:match("([^/]+)%.lua$")
+  local translations = customTalentTranslations[locale]
+  local restored = {}
+  if not translations then
+    return text, restored
+  end
+
+  local existing = {}
+  for _, assignment in ipairs(assignments) do
+    existing[assignment.key] = true
+  end
+
+  local additions = {}
+  for index, translation in ipairs(translations) do
+    local key = customTalentKeys[index]
+    if usedKeys[key] and not existing[key] then
+      additions[#additions + 1] = string.format("L[%q] = %q", key, translation)
+      restored[#restored + 1] = key
+    end
+  end
+
+  if #additions > 0 then
+    local lineEnding = text:match("\r?\n") or "\n"
+    local separator = text ~= "" and text:sub(-1) ~= "\n" and lineEnding or ""
+    text = text .. separator .. table.concat(additions, lineEnding) .. lineEnding
+  end
+  return text, restored
+end
+
 local function gitFileList(root)
   local command = "git -C " .. shellQuote(nativePath(root))
     .. " ls-files -co --exclude-standard"
@@ -764,6 +816,7 @@ function M.run(options)
   local changes = {}
   local removedCount = 0
   local correctedCount = 0
+  local restoredCount = 0
   for _, locale in ipairs(parsedLocales) do
     if locale.target and not locale.protected then
       -- Correct imported keys before deciding whether the loaded source uses them.
@@ -771,19 +824,23 @@ function M.run(options)
       if not fixed then
         return nil, fixErr
       end
-      local cleaned, removed, cleanErr = cleanLocaleContent(fixed, locale.path, keysToKeep)
+      local cleaned, removed, cleanErr, assignments = cleanLocaleContent(fixed, locale.path, keysToKeep)
       if not cleaned then
         return nil, cleanErr
       end
+      local restored
+      cleaned, restored = restoreCustomLocaleEntries(cleaned, locale.path, assignments, keysToKeep)
       if cleaned ~= locale.content then
         changes[#changes + 1] = {
           path = locale.path,
           content = cleaned,
           removed = removed,
           corrected = corrected,
+          restored = restored,
         }
         removedCount = removedCount + #removed
         correctedCount = correctedCount + #corrected
+        restoredCount = restoredCount + #restored
       end
     end
   end
@@ -791,6 +848,9 @@ function M.run(options)
   for _, change in ipairs(changes) do
     for _, assignment in ipairs(change.corrected) do
       output(string.format("CORRECTED %s:%d %s", change.path, assignment.line, keyDisplay(assignment.key)))
+    end
+    for _, key in ipairs(change.restored) do
+      output(string.format("RESTORED %s %s", change.path, keyDisplay(key)))
     end
     for _, assignment in ipairs(change.removed) do
       output(string.format("REMOVED %s:%d %s", change.path, assignment.line, keyDisplay(assignment.key)))
@@ -824,6 +884,7 @@ function M.run(options)
     changedFileCount = #changes,
     removedCount = removedCount,
     correctedCount = correctedCount,
+    restoredCount = restoredCount,
     dynamicCount = #dynamicReferences,
     dryRun = dryRun and true or false,
     checkFailed = options.check and #changes > 0 or false,
@@ -831,7 +892,7 @@ function M.run(options)
 
   output("")
   output(string.format(
-    "Summary: %d source files, %d used strings, %d target locale files (%d protected), %d definition locale files, %d removable entries, %d corrected entries in %d changed files, %d dynamic references.",
+    "Summary: %d source files, %d used strings, %d target locale files (%d protected), %d definition locale files, %d removable entries, %d corrected entries, %d restored entries in %d changed files, %d dynamic references.",
     result.sourceFileCount,
     result.usedKeyCount,
     result.localeFileCount,
@@ -839,6 +900,7 @@ function M.run(options)
     result.definitionLocaleFileCount,
     result.removedCount,
     result.correctedCount,
+    result.restoredCount,
     result.changedFileCount,
     result.dynamicCount
   ))
