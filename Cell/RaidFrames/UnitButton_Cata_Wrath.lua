@@ -3114,9 +3114,9 @@ local function UnitButton_OnHide(self)
 end
 
 local function UnitButton_OnEnter(self)
-    if not F.IsEncounterInProgress() then UnitButton_UpdateStatusText(self) end
-
-    if highlightEnabled then self.widgets.mouseoverHighlight:Show() end
+    if highlightEnabled then
+        self.widgets.mouseoverHighlight:Show()
+    end
 
     local unit = self.states.displayedUnit
     if not unit then return end
