@@ -98,111 +98,89 @@ function F.FixTextureDesaturation(texture)
     return texture
 end
 
+-- Mortoize stability overlay 2026.12.05.1: validated, constant-time flipbook.
 do
+    local function positive(n)
+        return type(n) == "number" and n == n and n > 0 and n < math.huge
+    end
+    local function integer(n) return positive(n) and n == floor(n) end
+    local function valid(duration, rows, columns, frames)
+        return positive(duration) and integer(rows) and integer(columns) and integer(frames)
+            and frames <= rows * columns and positive(duration / frames)
+    end
     local function SetFlipBookFrame(texture, frame, rows, columns)
         frame = frame - 1
-
         local row = floor(frame / columns)
         local column = frame - row * columns
-        local width = 1 / columns
-        local height = 1 / rows
-        local left = column * width
-        local right = left + width
-        local top = row * height
-        local bottom = top + height
-
-        texture:SetTexCoord(left, right, top, bottom)
+        texture:SetTexCoord(column / columns, (column + 1) / columns, row / rows, (row + 1) / rows)
     end
-
+    local function stop(updater)
+        updater:SetScript("OnUpdate", nil)
+        updater:Hide()
+    end
     local function FlipBook_OnUpdate(self, elapsed)
-        local data = self.data
-        data.elapsed = data.elapsed + elapsed
-
-        if data.elapsed < data.frameDuration then return end
-
-        while data.elapsed >= data.frameDuration do
-            data.elapsed = data.elapsed - data.frameDuration
-            data.currentFrame = data.currentFrame + 1
-
-            if data.currentFrame > data.frames then
-                if data.looping then
-                    data.currentFrame = 1
-                else
-                    data.currentFrame = data.frames
-                    self:SetScript("OnUpdate", nil)
-                    break
-                end
-            end
+        local d = self.data
+        if not valid(d.duration, d.rows, d.columns, d.frames)
+            or type(elapsed) ~= "number" or elapsed ~= elapsed or elapsed < 0 or elapsed == math.huge then
+            stop(self); return
         end
-
-        SetFlipBookFrame(data.texture, data.currentFrame, data.rows, data.columns)
+        if d.looping then
+            -- Reduce before addition; even huge finite deltas cannot overflow.
+            local delta = elapsed % d.duration
+            local remaining = d.duration - d.elapsed
+            d.elapsed = delta >= remaining and delta - remaining or d.elapsed + delta
+            d.currentFrame = math.min(d.frames, floor((d.elapsed / d.duration) * d.frames) + 1)
+        elseif elapsed >= d.duration - d.elapsed then
+            d.elapsed = d.duration
+            d.currentFrame = d.frames
+            stop(self)
+        else
+            d.elapsed = d.elapsed + elapsed
+            d.currentFrame = math.min(d.frames, floor((d.elapsed / d.duration) * d.frames) + 1)
+        end
+        SetFlipBookFrame(d.texture, d.currentFrame, d.rows, d.columns)
     end
-
     local FlipBookPrototype = {}
-
-    local function UpdateFrameDuration(self)
-        self.data.frameDuration = self.data.duration / max(self.data.frames, 1)
+    local function update(self, field, value)
+        if value == nil then return true end
+        local d = self.data
+        local duration, rows, columns, frames = d.duration, d.rows, d.columns, d.frames
+        if field == "duration" then duration = value
+        elseif field == "rows" then rows = value
+        elseif field == "columns" then columns = value
+        else frames = value end
+        if not valid(duration, rows, columns, frames) then return false, "invalid_flipbook_parameters" end
+        d[field] = value
+        d.frameDuration = duration / frames
+        d.elapsed = d.elapsed % duration
+        d.currentFrame = math.min(d.currentFrame, frames)
+        SetFlipBookFrame(d.texture, d.currentFrame, rows, columns)
+        return true
     end
-
     function FlipBookPrototype:Play()
-        self.data.elapsed = 0
-        self.data.currentFrame = 1
-        UpdateFrameDuration(self)
-        SetFlipBookFrame(self.data.texture, 1, self.data.rows, self.data.columns)
+        local d = self.data
+        if not valid(d.duration, d.rows, d.columns, d.frames) then self:Stop(); return false end
+        d.elapsed, d.currentFrame, d.frameDuration = 0, 1, d.duration / d.frames
+        SetFlipBookFrame(d.texture, 1, d.rows, d.columns)
         self.updater:SetScript("OnUpdate", FlipBook_OnUpdate)
         self.updater:Show()
+        return true
     end
-
-    function FlipBookPrototype:Stop()
-        self.updater:SetScript("OnUpdate", nil)
-        self.updater:Hide()
-    end
-
-    function FlipBookPrototype:SetDuration(duration)
-        self.data.duration = duration or self.data.duration
-        UpdateFrameDuration(self)
-    end
-
-    function FlipBookPrototype:SetRows(rows)
-        self.data.rows = max(rows or self.data.rows, 1)
-        SetFlipBookFrame(self.data.texture, self.data.currentFrame, self.data.rows, self.data.columns)
-    end
-
-    function FlipBookPrototype:SetColumns(columns)
-        self.data.columns = max(columns or self.data.columns, 1)
-        SetFlipBookFrame(self.data.texture, self.data.currentFrame, self.data.rows, self.data.columns)
-    end
-
-    function FlipBookPrototype:SetFrames(frames)
-        self.data.frames = max(frames or self.data.frames, 1)
-        if self.data.currentFrame > self.data.frames then
-            self.data.currentFrame = self.data.frames
-        end
-        UpdateFrameDuration(self)
-        SetFlipBookFrame(self.data.texture, self.data.currentFrame, self.data.rows, self.data.columns)
-    end
-
+    function FlipBookPrototype:Stop() stop(self.updater) end
+    function FlipBookPrototype:SetDuration(value) return update(self, "duration", value) end
+    function FlipBookPrototype:SetRows(value) return update(self, "rows", value) end
+    function FlipBookPrototype:SetColumns(value) return update(self, "columns", value) end
+    function FlipBookPrototype:SetFrames(value) return update(self, "frames", value) end
     function F.CreateFlipBook(texture, duration, rows, columns, frames, looping)
-        local parent = texture:GetParent()
-        local updater = CreateFrame("Frame", nil, parent)
+        duration, rows, columns, frames = duration or 1, rows or 1, columns or 1, frames or 1
+        if not valid(duration, rows, columns, frames) then return nil, "invalid_flipbook_parameters" end
+        local updater = CreateFrame("Frame", nil, texture:GetParent())
         updater:Hide()
-
-        local data = {
-            texture = texture,
-            duration = duration or 1,
-            rows = max(rows or 1, 1),
-            columns = max(columns or 1, 1),
-            frames = max(frames or 1, 1),
-            looping = looping ~= false,
-            currentFrame = 1,
-            elapsed = 0,
-        }
-
+        local data = {texture=texture, duration=duration, rows=rows, columns=columns, frames=frames,
+            looping=looping ~= false, currentFrame=1, elapsed=0, frameDuration=duration / frames}
         updater.data = data
-        data.frameDuration = data.duration / data.frames
-        SetFlipBookFrame(texture, 1, data.rows, data.columns)
-
-        return setmetatable({updater = updater, data = data}, {__index = FlipBookPrototype})
+        SetFlipBookFrame(texture, 1, rows, columns)
+        return setmetatable({updater=updater, data=data}, {__index=FlipBookPrototype})
     end
 end
 
